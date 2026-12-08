@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { requireAuth, type AuthRequest } from "../authentication/AuthenticationService";
-import { chat, searchWithAvailability } from "./RecommendationService";
+import { searchWithAvailability } from "./RecommendationService";
+import { chat } from "./RecommendationChain";
 
 export const recommendationRouter = Router();
 recommendationRouter.use(requireAuth);
@@ -27,7 +28,7 @@ recommendationRouter.get("/", async (req: AuthRequest, res) => {
   }
 });
 
-// POST /recommendations/chat { message }  (Platzhalter bis zur KI-Anbindung)
+// POST /recommendations/chat { message }  (KI-Kurator mit LangChain)
 recommendationRouter.post("/chat", async (req: AuthRequest, res) => {
   const message = req.body?.message;
   if (typeof message !== "string" || !message.trim()) {

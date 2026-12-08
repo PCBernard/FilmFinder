@@ -12,6 +12,7 @@ export interface Movie {
 // In Meilenstein 1 kommen sie aus normalen Query-Parametern.
 export interface SearchCriteria {
   genreIds?: number[];
+  excludeGenreIds?: number[];
   personName?: string;
   minRating?: number;
 }

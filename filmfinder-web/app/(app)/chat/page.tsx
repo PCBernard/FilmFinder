@@ -19,6 +19,17 @@ export default function Filmsuche() {
   const [genres, setGenres] = useState<number[]>([]); const [person, setPerson] = useState(""); const [only, setOnly] = useState(false);
   const [results, setResults] = useState<Result[] | null>(null); const [busy, setBusy] = useState(false); const [err, setErr] = useState("");
   const [done, setDone] = useState<Record<number, string>>({});
+  const [message, setMessage] = useState(""); const [reply, setReply] = useState("");
+
+  async function ask() {
+    if (!message.trim()) return;
+    setBusy(true); setErr(""); setReply("");
+    try {
+      const r = await api<{ reply: string; movies: Result[] }>("/recommendations/chat", "POST", { message });
+      setReply(r.reply); setResults(r.movies);
+    } catch (e) { setErr((e as Error).message); }
+    setBusy(false);
+  }
 
   async function search() {
     setBusy(true); setErr("");
@@ -37,8 +48,17 @@ export default function Filmsuche() {
   return (
     <div className="grid lg:grid-cols-12 gap-8 items-start">
       <section className="lg:col-span-8 space-y-6">
+        <div className="card p-6 space-y-4">
+          <h1 className="h1 !text-4xl">KI-Kurator</h1>
+          <p className="text-sm text-ink/70">Beschreibe deine Stimmung, was du zuletzt gesehen hast oder was du auf keinen Fall sehen willst.</p>
+          <form onSubmit={(e) => { e.preventDefault(); ask(); }} className="flex gap-2 border-2 border-ink p-1.5 bg-sand">
+            <input className="flex-1 bg-transparent px-3 text-sm outline-none" placeholder="z. B. Heute sind Freunde da, ich will etwas Witziges, aber keine deutsche Komödie" value={message} onChange={(e) => setMessage(e.target.value)} />
+            <button className="btn" disabled={busy}>{busy ? "Denkt nach…" : "Fragen ↑"}</button>
+          </form>
+          {reply && <p className="text-sm font-bold">{reply}</p>}
+        </div>
         <div className="card p-6 space-y-5">
-          <h1 className="h1 !text-4xl">Filmsuche</h1>
+          <h2 className="font-head font-bold text-2xl uppercase">Oder manuell filtern</h2>
           <div><p className="text-xs font-head font-bold uppercase mb-2">Kategorie</p>
             <div className="flex flex-wrap gap-2">{GENRES.map(([name, id]) => { const on = genres.includes(id); return (
               <button key={id} onClick={() => setGenres(on ? genres.filter((g) => g !== id) : [...genres, id])} className={`chip ${on ? "!bg-ink text-white" : "hover:bg-yellow"}`}>{name}</button>); })}</div></div>
@@ -57,6 +77,7 @@ export default function Filmsuche() {
               <div className="flex items-center gap-2"><span className="chip bg-yellow">★ {m.rating.toFixed(1)}</span><span className="text-xs font-bold">{m.releaseYear}</span></div>
               <h3 className="font-head font-bold text-2xl">{m.title}</h3>
               <p className="text-sm text-ink/70 leading-relaxed line-clamp-4">{m.overview || "Keine Beschreibung verfügbar."}</p>
+              {m.reason && <p className="text-sm font-bold border-l-4 border-yellow pl-3">{m.reason}</p>}
               <AvailabilityBox a={m.availability} />
               <div className="flex flex-wrap items-center justify-between gap-2 border-t-2 border-ink pt-3">
                 <button className="btn" onClick={() => rate(m, "watchlist", "Auf der Watchlist")}>+ Watchlist</button>

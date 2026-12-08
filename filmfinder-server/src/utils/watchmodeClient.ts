@@ -31,7 +31,7 @@ async function wm<T>(path: string, params: Record<string, string> = {}): Promise
   const url = new URL(BASE + path);
   url.searchParams.set("apiKey", key);
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
-  console.log("[Watchmode]", url.toString().replace(key, "***"));   
+  console.log("[Watchmode]", url.toString().replace(key, "***"));   // Key nicht ausgeben
   const res = await fetch(url);
   if (!res.ok) throw new Error(`Watchmode ${res.status} bei ${path}`);
   return (await res.json()) as T;
@@ -62,9 +62,9 @@ export function computeAvailability(
   sources: Source[],
   profile: { services: string[]; allowBuyOrRent: boolean; maxRentPrice: number },
 ): Availability {
-  
   const mine = profile.services.map((s) => PATTERNS[s]).filter(Boolean);
   const subs = [...new Set(sources.filter((s) => s.type === "sub").map((s) => s.name))];
+  // Angebote "über Amazon Channels" (z. B. "Paramount+ Amazon Channel") zählen nicht als eigenes Abo
   const isChannel = (n: string) => /channel|\bvia\b/i.test(n);   // z. B. "MAX (Via Amazon Prime)"
   const onMyServices = subs.filter((n) => !isChannel(n) && mine.some((re) => re.test(n)));
   const otherServices = subs.filter((n) => !onMyServices.includes(n));

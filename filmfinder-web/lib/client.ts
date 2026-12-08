@@ -45,4 +45,4 @@ export interface Availability {
   onMyServices: string[]; otherServices: string[];
   rentBuy: { name: string; type: string; price: number | null }[];
 }
-export type Result = Movie & { availability: Availability };
+export type Result = Movie & { availability: Availability; reason?: string };

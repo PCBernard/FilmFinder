@@ -28,40 +28,6 @@ export async function recommend(userId: string, criteria: SearchCriteria, limit 
   return applyProfile(candidates, profile).slice(0, limit);
 }
 
-// Platzhalter für das Sprachmodell (Meilenstein 2): einfache Stichwort-Erkennung im Nutzertext.
-const SYNONYMS: Record<string, string> = {
-  witzig: "komödie", lustig: "komödie", spannend: "thriller",
-  gruselig: "horror", romantisch: "liebesfilm", "sci-fi": "scifi",
-};
-
-export async function chat(userId: string, message: string) {
-  const text = message.toLowerCase();
-  const words: Record<string, number> = { ...GENRES };
-  for (const [k, v] of Object.entries(SYNONYMS)) words[k] = GENRES[v];
-  const include = new Set<number>();
-  const exclude = new Set<number>();
-  for (const [word, id] of Object.entries(words)) {
-    if (!text.includes(word)) continue;
-    const neg = new RegExp(`(kein\\w*|ohne|nicht)\\s+(\\w+\\s+)?[\\w-]*${word}`).test(text);
-    (neg ? exclude : include).add(id);
-  }
-  const person = message.match(/mit ([A-ZÄÖÜ][\wäöüß.'-]+(?: [A-ZÄÖÜ][\wäöüß.'-]+)+)/)?.[1];
-  const profile = await getOrCreateProfile(userId);
-  const candidates = await getCandidates({
-    genreIds: [...include].filter((g) => !exclude.has(g)),
-    personName: person,
-    minRating: profile.minCriticScore / 10,
-  });
-  const movies = applyProfile(
-    candidates.filter((m) => !m.genreIds.some((g) => exclude.has(g))),
-    profile,
-  ).slice(0, 4);
-  const reply = movies.length
-    ? `Ich habe ${movies.length} Filme gefunden, die zu deinem Profil passen.`
-    : "Dazu habe ich nichts Passendes gefunden. Versuch es mit einem anderen Genre oder Schauspieler.";
-  return { reply, movies };
-}
-
 // Ablauf: TMDB liefert Kandidaten, danach prüft Watchmode nur für diese wenigen Filme,
 // ob sie bei den Diensten des Nutzers laufen.
 export type MovieWithAvailability = Movie & { availability: Availability };
@@ -71,8 +37,10 @@ export async function searchWithAvailability(
   userId: string, criteria: SearchCriteria, onlyAvailable = false, limit = 8,
 ): Promise<MovieWithAvailability[]> {
   const profile = await getOrCreateProfile(userId);
+  const excluded = criteria.excludeGenreIds ?? [];
   const candidates = applyProfile(
-    await getCandidates({ ...criteria, minRating: criteria.minRating ?? profile.minCriticScore / 10 }),
+    (await getCandidates({ ...criteria, minRating: criteria.minRating ?? profile.minCriticScore / 10 }))
+      .filter((m) => !m.genreIds.some((g) => excluded.includes(g))),
     profile,
   ).slice(0, 12);
   const checked = await Promise.all(candidates.map(async (m) => {
